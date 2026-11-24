@@ -479,6 +479,7 @@ html.ap-on,html.ap-on body{overflow:hidden}
 const CFG = window.SAINTACADEMY || {};
 const DOMINIO = "@saintgermain.academy";
 const NO_CENTER = (()=>{ try{ return window.parent!==window && window.parent.location.origin===location.origin; }catch(_){ return false; } })();
+const SC_SERVIDOR = "https://script.google.com/macros/s/AKfycbyWR9ceeCuNbgk_yjyzn-8mCQwCgpSVpFrn3gvsS2HGniMxP14pNNmVIRXLGqP8_F3g/exec"; // servidor do Saint Center: login único
 const MAILER = "https://script.google.com/macros/s/AKfycbwZkxJmo1GvlrCaIik8hIcyn8B5ZZqFa_ylJLM8QNfoGr99-Bct57RBseYUxvnLTrog/exec"; // servidor de e-mail (Esqueci minha senha)
 const semColunaEmail = err => /email/i.test((err&&err.message)||"") && /column|coluna|schema cache/i.test((err&&err.message)||""); // banco ainda sem a coluna de e-mail
 const EMAIL_OK = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
@@ -583,7 +584,7 @@ function scUsuario(){
 async function scEntrarAcademy(sc){
   try{
     app.innerHTML=`<div class="loading" style="text-align:center">Entrando pelo Saint Center</div>`;
-    const r=await fetch(MAILER,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({acao:"chamar",fn:"academySSO",args:[sc.token]})});
+    const r=await fetch(SC_SERVIDOR,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"academySSO",args:[sc.token]})});
     const j=await r.json(); if(!j.ok || !j.resultado || !j.resultado.senha) return false;
     const si=await S.sb.auth.signInWithPassword({email:normUser(j.resultado.usuario||sc.login)+DOMINIO,password:j.resultado.senha});
     if(si.error) return false;
