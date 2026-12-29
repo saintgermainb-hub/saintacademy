@@ -468,6 +468,47 @@ html.ap-on,html.ap-on body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){
   .ap-bg,.ap-grain,.ap-card::after,.ap-pane,.ap-slot,.ap-capa .ap-sc>*,.ap-capa .ap-mark{animation:none!important}
 }
+
+/* ---------- Aula: menu com todas as aulas + leitura em cartões ---------- */
+.lsplit{display:grid;grid-template-columns:232px minmax(0,1fr);gap:40px;align-items:start;padding-top:32px}
+.lsplit.solo{grid-template-columns:minmax(0,1fr)}
+.lsplit .lesson{padding-block:0 10px;max-width:800px}
+.lmenu{position:sticky;top:16px;border:1px solid var(--fg);background:var(--bg)}
+.lm-tg{display:none}
+.lm-in{position:relative;max-height:calc(100vh - 34px);overflow-y:auto}
+.lm-h{padding:14px 14px 12px;border-bottom:1px solid var(--fg);display:grid;gap:3px}
+.lm-h b{font-weight:400;font-size:16px}
+.lm-h span{font-size:13px;color:var(--ink3)}
+.lmenu ol{list-style:none;margin:0;padding:0}
+.lmenu li+li{border-top:1px solid var(--line)}
+.lmenu li button{width:100%;background:none;border:0;padding:10px 12px;display:grid;grid-template-columns:22px minmax(0,1fr) 14px;gap:6px;align-items:baseline;text-align:left;font-size:15px;line-height:1.35;color:var(--fg);cursor:pointer}
+.lmenu li .n{color:var(--ink3);font-variant-numeric:tabular-nums}
+.lmenu li button:hover{background:var(--soft)}
+.lmenu li button.cur{background:var(--inv-bg);color:var(--inv-fg)}
+.lmenu li button.cur .n{color:inherit}
+.lsplit .lesson h1{font-size:clamp(28px,4vw,38px);letter-spacing:.02em;text-transform:none;margin:8px 0 24px}
+.lsplit .facts{gap:14px;margin-bottom:32px}
+.lsplit .facts > div{border:0;background:var(--soft);padding:18px 20px}
+.lsplit .facts .lbl,.lsplit .part > .lbl,.lsplit .attn .lbl{font-size:16px;letter-spacing:0;text-transform:none;color:var(--fg)}
+.lsplit .facts p{font-size:16px;line-height:1.6;margin-top:6px}
+.lsplit .part > .lbl{border:0;font-size:22px;padding:0;margin-bottom:14px}
+.lsplit .step,.lsplit .step:last-child{border:1px solid var(--line);padding:22px 24px;margin-bottom:14px;grid-template-columns:40px minmax(0,1fr);gap:18px}
+.lsplit .step .sn{width:40px;height:40px;border:0;padding:0;background:var(--inv-bg);color:var(--inv-fg);display:grid;place-items:center;font-size:18px;letter-spacing:0}
+.lsplit .step .tx{font-size:17px;line-height:1.65}
+.lsplit .step .tx .sh{font-size:21px;letter-spacing:0;text-transform:none;line-height:1.35;margin:18px 0 8px}
+.lsplit .step .tx .sh:first-child{margin-top:5px}
+.lsplit .step .tx strong,.lsplit .step .tx strong.lead,.lsplit .facts strong,.lsplit .attn strong{font-weight:700;border:0;padding:0;margin:0;font-size:1em;letter-spacing:0;text-transform:none}
+.lsplit .step .tx ul.bl li::before{width:6px;height:6px;border-radius:50%;top:.6em;left:4px}
+.lsplit .attn{border:2px solid var(--fg);padding:20px 24px;margin:26px 0 36px}
+.lsplit .pg .pt{font-size:17px;letter-spacing:0;text-transform:none}
+@media (max-width:760px){
+  .lsplit{grid-template-columns:minmax(0,1fr);gap:22px;padding-top:20px}
+  .lmenu{position:static}
+  .lm-tg{display:flex;justify-content:space-between;width:100%;background:none;border:0;padding:14px 16px;font-size:16px;color:var(--fg)}
+  .lm-in{display:none;max-height:none}
+  .lmenu.open .lm-in{display:block;border-top:1px solid var(--fg)}
+  .lsplit .step,.lsplit .step:last-child{grid-template-columns:minmax(0,1fr);gap:10px;padding:18px 16px}
+}
 </style>
 </head>
 <body>
@@ -735,7 +776,7 @@ function render(){
   document.documentElement.classList.toggle("ap-on",v.name==="apres");
   el.innerHTML=(views[v.name]||homeHTML)();
   if(v.name==="apres"){ apFull(true); apMount(); } else { apFull(false); apFS(false); }
-  if(v.name==="aula"){ const a=aulaById(v.id)||{}; loadImages(a.etapas); loadVideo(a.video); }
+  if(v.name==="aula"){ const lm=document.querySelector(".lm-in"), lc=lm&&lm.querySelector(".cur"); if(lc) lm.scrollTop=lc.offsetTop-lm.clientHeight/2; const a=aulaById(v.id)||{}; loadImages(a.etapas); loadVideo(a.video); }
   if(v.name==="editAula") loadVideo(S.edit&&S.edit.video);
   if(v.name==="editAula") loadImages(S.edit&&S.edit.etapas);
   if(v.name==="home"||v.name==="busca"){ const q=document.getElementById("q"); if(q&&S.q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }
@@ -796,24 +837,21 @@ function aulaHTML(){
   const a=aulaById(S.view.id); if(!a) return `<div class="empty" style="margin-top:24px"><b>Aula não encontrada</b></div>`;
   const m=modById(a.modulo_id), sib=aulasOf(a.modulo_id), et=a.etapas||[], at=a.atencao||[];
   const ix=sib.findIndex(x=>x.id===a.id), tot=sib.length, prev=sib[ix-1], next=sib[ix+1], num=numOf(a.titulo);
-  const lnav = tot>1 ? `<nav class="lnav" aria-label="Aulas do módulo">
-      <div class="track">${sib.map(x=>`<button type="button" data-aula="${x.id}" class="seg${x.id===a.id?" cur":""}${S.feitos[x.id]?" ok":""}" title="${esc(semNum(x.titulo))}" aria-label="${esc(semNum(x.titulo))}"></button>`).join("")}</div>
-      <div class="lbar">
-        <button type="button" class="lnk" ${prev?`data-aula="${prev.id}"`:"disabled"}>‹ <span class="hide-sm">Anterior</span></button>
-        <button type="button" class="lnk idxb" data-idx="1" aria-expanded="${S.idx?"true":"false"}">${pad(ix+1)} / ${pad(tot)} <span class="hide-sm">· Todas as aulas</span><span class="car">${S.idx?"−":"+"}</span></button>
-        <button type="button" class="lnk" ${next?`data-aula="${next.id}"`:"disabled"}><span class="hide-sm">Próxima</span> ›</button>
+  const feitas = sib.filter(x=>S.feitos[x.id]).length;
+  const menu = tot>1 ? `<nav class="lmenu${S.idx?" open":""}" aria-label="Aulas do módulo">
+      <button type="button" class="lm-tg" data-idx="1" aria-expanded="${S.idx?"true":"false"}"><span>Ver todas as aulas</span><span>${S.idx?"−":"+"}</span></button>
+      <div class="lm-in">
+        <div class="lm-h"><b>Escolha a aula</b><span>${feitas} de ${tot} aprendidas</span></div>
+        <ol>${sib.map((x,i)=>`<li><button type="button" data-aula="${x.id}" class="${x.id===a.id?"cur":""}"${x.id===a.id?' aria-current="page"':""}><span class="n">${i+1}</span><span class="t">${esc(semNum(x.titulo))}</span><span class="s">${S.feitos[x.id]?"✓":""}</span></button></li>`).join("")}</ol>
       </div>
-      ${S.idx?`<ol class="lidx">${sib.map((x,i)=>`<li><button type="button" data-aula="${x.id}" class="${x.id===a.id?"cur":""}"><span class="n">${pad(i+1)}</span><span class="t">${esc(semNum(x.titulo))}</span><span class="s">${S.feitos[x.id]?"✓":""}</span></button></li>`).join("")}</ol>`:""}
     </nav>` : "";
-  return `<article class="lesson">
-    <div class="eyebrow"><span class="lbl">${esc(m?m.nome:"")}</span>${tot>1?`<span class="dot"></span><span class="lbl">Aula ${pad(ix+1)} de ${pad(tot)}</span>`:""}${!a.publicado?`<span class="dot"></span><span class="lbl">Rascunho</span>`:""}</div>
+  return `<div class="lsplit${menu?"":" solo"}">${menu}<article class="lesson">
+    <div class="eyebrow">${tot>1?`<span class="lbl">Aula ${ix+1} de ${tot}</span>`:`<span class="lbl">${esc(m?m.nome:"")}</span>`}${!a.publicado?`<span class="dot"></span><span class="lbl">Rascunho</span>`:""}</div>
     <h1>${esc(semNum(a.titulo))}</h1>
-    ${lnav}
-    <div style="height:40px"></div>
     ${(a.objetivo||a.quando)?`<div class="facts">${a.objetivo?`<div><span class="lbl">Para que serve</span><p>${rich(a.objetivo)}</p></div>`:""}${a.quando?`<div><span class="lbl">Quando fazer</span><p>${rich(a.quando)}</p></div>`:""}</div>`:""}
     ${videoHTML(a.video)}
     <section class="part"><span class="lbl">Passo a passo</span>
-      ${et.length?et.map((e,i)=>`<div class="step"><span class="sn">${pad(i+1)}</span><div style="min-width:0">
+      ${et.length?et.map((e,i)=>`<div class="step"><span class="sn">${i+1}</span><div style="min-width:0">
           <div class="tx">${richBlock(e.texto)}</div>
           ${e.imagem?`<figure><img data-img="${esc(e.imagem)}" alt="Exemplo da etapa ${i+1}" data-zoom="1"><figcaption>Toque na imagem para ampliar</figcaption></figure>`:""}
         </div></div>`).join("")
@@ -829,7 +867,7 @@ function aulaHTML(){
       </div>
     </div>
     ${tot>1?`<div class="pager">${prev?`<button type="button" class="pg" data-aula="${prev.id}"><span class="lbl">‹ Aula anterior</span><span class="pt">${esc(semNum(prev.titulo))}</span></button>`:`<span></span>`}${next?`<button type="button" class="pg nx" data-aula="${next.id}"><span class="lbl">Próxima aula ›</span><span class="pt">${esc(semNum(next.titulo))}</span></button>`:`<span></span>`}</div>`:""}
-  </article>`;
+  </article></div>`;
 }
 
 /* ---------- Vídeo: arquivo enviado ou link (YouTube, Google Drive, Vimeo, Loom) ---------- */
